@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Audit - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-plus-circle"></i> Create New Audit</h2>
+        <p class="text-muted">Select a form template and client to begin</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'audit_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Cancel
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-plus"></i> Audit Details
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="form_template" class="form-label">Form Template *</label>
+                        <select class="form-select" id="form_template" name="form_template" required>
+                            <option value="">Select a form template...</option>
+                            {% for template in form_templates %}
+                            <option value="{{ template.pk }}">{{ template.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Choose the type of audit you want to perform</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="client" class="form-label">Client *</label>
+                        <select class="form-select" id="client" name="client" required>
+                            <option value="">Select a client...</option>
+                            {% for client in clients %}
+                            <option value="{{ client.pk }}">{{ client.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Which client is this audit for?</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="location" class="form-label">Location *</label>
+                        <select class="form-select" id="location" name="location" required>
+                            <option value="">Select a location...</option>
+                        </select>
+                        <small class="text-muted">Select client first to see locations. All equipment at this location will be audited.</small>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'audit_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-arrow-right"></i> Continue to Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Dynamic loading of locations based on selected client
+document.getElementById('client').addEventListener('change', function() {
+    const clientId = this.value;
+    const locationSelect = document.getElementById('location');
+
+    // Clear existing options
+    locationSelect.innerHTML = '<option value="">Loading...</option>';
+    locationSelect.disabled = true;
+
+    if (!clientId) {
+        locationSelect.innerHTML = '<option value="">Select a location...</option>';
+        locationSelect.disabled = false;
+        return;
+    }
+
+    // Fetch locations for the selected client
+    fetch(`/clients/api/${clientId}/locations/`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            locationSelect.innerHTML = '<option value="">Select a location...</option>';
+
+            if (data.locations && data.locations.length > 0) {
+                data.locations.forEach(location => {
+                    const option = document.createElement('option');
+                    option.value = location.id;
+                    option.textContent = location.name;
+                    locationSelect.appendChild(option);
+                });
+            } else {
+                locationSelect.innerHTML = '<option value="">No locations available</option>';
+            }
+
+            locationSelect.disabled = false;
+        })
+        .catch(error => {
+            console.error('Error fetching locations:', error);
+            locationSelect.innerHTML = '<option value="">Error loading locations</option>';
+            locationSelect.disabled = false;
+        });
+});
+</script>
+{% endblock %}

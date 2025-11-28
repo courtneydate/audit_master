@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ client.name }} - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-building"></i> {{ client.name }}</h2>
+        <p class="text-muted">Client Details</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'client_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Clients
+        </a>
+        <a href="/admin/clients/client/{{ client.pk }}/change/" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Edit Client
+        </a>
+    </div>
+</div>
+
+<!-- Client Information -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Client Information
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="150">Name:</th>
+                        <td>{{ client.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Email:</th>
+                        <td>{{ client.contact_email }}</td>
+                    </tr>
+                    <tr>
+                        <th>Phone:</th>
+                        <td>{{ client.contact_phone|default:"N/A" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Address:</th>
+                        <td>{{ client.address|linebreaksbr|default:"N/A" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td>
+                            {% if client.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Created:</th>
+                        <td>{{ client.created_at|date:"F d, Y" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Statistics
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-6 mb-3">
+                        <i class="bi bi-geo-alt text-info" style="font-size: 2rem;"></i>
+                        <h4 class="mt-2">{{ client.total_locations }}</h4>
+                        <p class="text-muted mb-0">Locations</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <i class="bi bi-tools text-warning" style="font-size: 2rem;"></i>
+                        <h4 class="mt-2">{{ client.total_equipment }}</h4>
+                        <p class="text-muted mb-0">Equipment</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Locations -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-geo-alt"></i> Locations ({{ locations.count }})</span>
+                <a href="/admin/clients/location/add/?client={{ client.pk }}" class="btn btn-sm btn-light">
+                    <i class="bi bi-plus"></i> Add Location
+                </a>
+            </div>
+            <div class="card-body">
+                {% if locations %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Address</th>
+                                <th>Contact Person</th>
+                                <th>Phone</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for location in locations %}
+                            <tr>
+                                <td>{{ location.name }}</td>
+                                <td>{{ location.address|truncatewords:10 }}</td>
+                                <td>{{ location.contact_person|default:"N/A" }}</td>
+                                <td>{{ location.contact_phone|default:"N/A" }}</td>
+                                <td>
+                                    {% if location.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="/admin/clients/location/{{ location.pk }}/change/" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center my-3">No locations yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Equipment -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-tools"></i> Equipment ({{ equipment.count }})</span>
+                <a href="/admin/clients/equipment/add/?client={{ client.pk }}" class="btn btn-sm btn-light">
+                    <i class="bi bi-plus"></i> Add Equipment
+                </a>
+            </div>
+            <div class="card-body">
+                {% if equipment %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Serial Number</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Last Audit</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in equipment %}
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td>{{ item.serial_number|default:"N/A" }}</td>
+                                <td>{{ item.category|default:"N/A" }}</td>
+                                <td>{{ item.location.name|default:"N/A" }}</td>
+                                <td>{{ item.last_audit_date|date:"M d, Y"|default:"Never" }}</td>
+                                <td>
+                                    {% if item.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="/admin/clients/equipment/{{ item.pk }}/change/" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center my-3">No equipment yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

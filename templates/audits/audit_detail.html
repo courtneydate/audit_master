@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load audit_filters %}
+
+{% block title %}Audit #{{ audit.id }} - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-clipboard-check"></i> Audit #{{ audit.id }}</h2>
+        <p class="text-muted">{{ audit.form_template.name }} - {{ audit.client.name }}</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'audit_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Audits
+        </a>
+        {% if user.is_field_user and audit.status == 'DRAFT' and audit.completed_by == user %}
+        <a href="{% url 'audit_edit' audit.pk %}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Continue Editing
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Audit Information -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Audit Information
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="150">Audit ID:</th>
+                        <td>#{{ audit.id }}</td>
+                    </tr>
+                    <tr>
+                        <th>Form Template:</th>
+                        <td>{{ audit.form_template.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Client:</th>
+                        <td>{{ audit.client.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Location:</th>
+                        <td>{{ audit.location.name }}</td>
+                    </tr>
+                    {% if audit.location.location_description %}
+                    <tr>
+                        <th>Location Details:</th>
+                        <td>{{ audit.location.location_description }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Equipment Count:</th>
+                        <td>{{ audit.equipment_at_location.count }} items at this location</td>
+                    </tr>
+                    <tr>
+                        <th>Completed By:</th>
+                        <td>{{ audit.completed_by.first_name }} {{ audit.completed_by.last_name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td>
+                            {% if audit.status == 'DRAFT' %}
+                            <span class="badge bg-warning">Draft</span>
+                            {% elif audit.status == 'COMPLETED' %}
+                            <span class="badge bg-success">Completed</span>
+                            {% elif audit.status == 'REVIEWED' %}
+                            <span class="badge bg-info">Reviewed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Created:</th>
+                        <td>{{ audit.created_at|date:"F d, Y H:i" }}</td>
+                    </tr>
+                    {% if audit.completed_at %}
+                    <tr>
+                        <th>Completed:</th>
+                        <td>{{ audit.completed_at|date:"F d, Y H:i" }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-card-text"></i> Notes
+            </div>
+            <div class="card-body">
+                {% if audit.notes %}
+                <p>{{ audit.notes|linebreaksbr }}</p>
+                {% else %}
+                <p class="text-muted">No notes provided.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Equipment at Location -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-tools"></i> Equipment at Location ({{ audit.equipment_at_location.count }})
+            </div>
+            <div class="card-body">
+                {% if audit.equipment_at_location %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Serial Number</th>
+                                <th>Category</th>
+                                <th>Location Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in audit.equipment_at_location %}
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td>{{ item.serial_number|default:"N/A" }}</td>
+                                <td>{{ item.category|default:"N/A" }}</td>
+                                <td>{{ item.location_description|default:"N/A" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center my-3">No equipment at this location.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Responses -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-text"></i> Audit Responses
+            </div>
+            <div class="card-body">
+                {% if audit.responses %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th width="40%">Field</th>
+                            <th>Response</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for field in audit.form_template.form_fields %}
+                        <tr>
+                            <td><strong>{{ field.label|default:field.name }}</strong></td>
+                            <td>{{ audit.responses|get_item:field.name|default:"No response" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted text-center my-4">No responses recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

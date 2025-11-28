@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Form Template - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-file-earmark-plus"></i> Create Form Template</h2>
+        <p class="text-muted">Build your custom audit form</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'form_template_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Templates
+        </a>
+    </div>
+</div>
+
+<form method="post" id="form-builder">
+    {% csrf_token %}
+
+    <!-- Template Information -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <i class="bi bi-info-circle"></i> Template Information
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Template Name *</label>
+                        <input type="text" class="form-control" id="name" name="name" required
+                               placeholder="e.g., Fire Safety Audit, Equipment Inspection">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="2"
+                                  placeholder="Brief description of this audit form"></textarea>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="show_equipment_list" name="show_equipment_list" checked>
+                        <label class="form-check-label" for="show_equipment_list">
+                            Show equipment list at bottom of form
+                        </label>
+                        <small class="form-text text-muted d-block">Displays all equipment at the location when completing the audit</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <i class="bi bi-plus-square"></i> Add Field
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="addField('text')">
+                            <i class="bi bi-input-cursor-text"></i> Text Input
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="addField('number')">
+                            <i class="bi bi-123"></i> Number Input
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="addField('checkbox')">
+                            <i class="bi bi-check-square"></i> Checkbox
+                        </button>
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="addField('photo')">
+                            <i class="bi bi-camera"></i> Photo Upload
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addField('textarea')">
+                            <i class="bi bi-text-paragraph"></i> Text Area
+                        </button>
+                        <button type="button" class="btn btn-outline-warning btn-sm" onclick="addField('select')">
+                            <i class="bi bi-list"></i> Dropdown
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Fields Builder -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-ui-checks-grid"></i> Form Fields (<span id="field-count">0</span>)</span>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="clearAllFields()">
+                        <i class="bi bi-trash"></i> Clear All
+                    </button>
+                </div>
+                <div class="card-body" id="form-fields-container">
+                    <div class="text-center text-muted py-5" id="empty-message">
+                        <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                        <p class="mt-3">No fields yet. Add fields using the buttons on the right.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden field to store JSON -->
+    <input type="hidden" name="form_fields" id="form_fields" value="[]">
+
+    <!-- Submit Buttons -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{% url 'form_template_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" onclick="prepareSubmit()">
+                    <i class="bi bi-check-circle"></i> Create Template
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let fields = [];
+let fieldCounter = 0;
+
+function updateFieldCount() {
+    document.getElementById('field-count').textContent = fields.length;
+    const container = document.getElementById('form-fields-container');
+    const emptyMessage = document.getElementById('empty-message');
+
+    if (fields.length === 0) {
+        emptyMessage.style.display = 'block';
+    } else {
+        emptyMessage.style.display = 'none';
+    }
+}
+
+function addField(type) {
+    const fieldId = `field_${fieldCounter++}`;
+    const field = {
+        id: fieldId,
+        name: fieldId,
+        type: type,
+        label: '',
+        required: false,
+        placeholder: '',
+        options: []
+    };
+
+    fields.push(field);
+    renderField(field);
+    updateFieldCount();
+}
+
+function renderField(field) {
+    const container = document.getElementById('form-fields-container');
+    const fieldDiv = document.createElement('div');
+    fieldDiv.className = 'field-item card mb-3';
+    fieldDiv.setAttribute('data-field-id', field.id);
+
+    let fieldHTML = `
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-11">
+                    <div class="row mb-2">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Field Label *</label>
+                            <input type="text" class="form-control" value="${field.label}"
+                                   onchange="updateField('${field.id}', 'label', this.value)"
+                                   placeholder="e.g., Sprinkler Working?">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Field Type</label>
+                            <input type="text" class="form-control" value="${getTypeLabel(field.type)}" disabled>
+                        </div>
+                    </div>
+    `;
+
+    if (field.type === 'text' || field.type === 'number' || field.type === 'textarea') {
+        fieldHTML += `
+            <div class="row mb-2">
+                <div class="col-md-12">
+                    <label class="form-label">Placeholder Text</label>
+                    <input type="text" class="form-control" value="${field.placeholder || ''}"
+                           onchange="updateField('${field.id}', 'placeholder', this.value)"
+                           placeholder="Hint text for the user">
+                </div>
+            </div>
+        `;
+    }
+
+    if (field.type === 'select') {
+        fieldHTML += `
+            <div class="row mb-2">
+                <div class="col-md-12">
+                    <label class="form-label">Options (comma-separated)</label>
+                    <input type="text" class="form-control"
+                           onchange="updateFieldOptions('${field.id}', this.value)"
+                           placeholder="e.g., Pass, Fail, N/A">
+                </div>
+            </div>
+        `;
+    }
+
+    if (field.type !== 'checkbox') {
+        fieldHTML += `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" ${field.required ? 'checked' : ''}
+                       onchange="updateField('${field.id}', 'required', this.checked)">
+                <label class="form-check-label">Required field</label>
+            </div>
+        `;
+    }
+
+    fieldHTML += `
+                </div>
+                <div class="col-md-1 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeField('${field.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    fieldDiv.innerHTML = fieldHTML;
+    container.appendChild(fieldDiv);
+}
+
+function getTypeLabel(type) {
+    const labels = {
+        'text': 'Text Input',
+        'number': 'Number Input',
+        'checkbox': 'Checkbox',
+        'photo': 'Photo Upload',
+        'textarea': 'Text Area',
+        'select': 'Dropdown'
+    };
+    return labels[type] || type;
+}
+
+function updateField(fieldId, property, value) {
+    const field = fields.find(f => f.id === fieldId);
+    if (field) {
+        field[property] = value;
+        if (property === 'label' && !field.name) {
+            field.name = value.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        }
+    }
+}
+
+function updateFieldOptions(fieldId, value) {
+    const field = fields.find(f => f.id === fieldId);
+    if (field) {
+        field.options = value.split(',').map(opt => opt.trim()).filter(opt => opt);
+    }
+}
+
+function removeField(fieldId) {
+    fields = fields.filter(f => f.id !== fieldId);
+    const fieldDiv = document.querySelector(`[data-field-id="${fieldId}"]`);
+    if (fieldDiv) {
+        fieldDiv.remove();
+    }
+    updateFieldCount();
+}
+
+function clearAllFields() {
+    if (fields.length === 0) return;
+    if (confirm('Are you sure you want to remove all fields?')) {
+        fields = [];
+        document.getElementById('form-fields-container').innerHTML = `
+            <div class="text-center text-muted py-5" id="empty-message">
+                <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                <p class="mt-3">No fields yet. Add fields using the buttons on the right.</p>
+            </div>
+        `;
+        updateFieldCount();
+    }
+}
+
+function prepareSubmit() {
+    // Clean up field names based on labels
+    fields.forEach(field => {
+        if (!field.label) {
+            alert('Please provide a label for all fields');
+            event.preventDefault();
+            return false;
+        }
+        field.name = field.label.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    });
+
+    document.getElementById('form_fields').value = JSON.stringify(fields);
+}
+
+updateFieldCount();
+</script>
+
+<style>
+.field-item {
+    border-left: 4px solid #3498db;
+}
+
+.field-item:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}

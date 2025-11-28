@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Clients - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-building"></i> Clients</h2>
+        <p class="text-muted">Manage all your clients</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="/admin/clients/client/add/" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Add New Client
+        </a>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-10">
+                        <input type="text" class="form-control" name="search"
+                               placeholder="Search clients by name or email..."
+                               value="{{ search_query }}">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Clients List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list"></i> All Clients ({{ clients.count }})
+            </div>
+            <div class="card-body">
+                {% if clients %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Contact Email</th>
+                                <th>Phone</th>
+                                <th>Locations</th>
+                                <th>Equipment</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for client in clients %}
+                            <tr>
+                                <td>
+                                    <strong>{{ client.name }}</strong>
+                                </td>
+                                <td>{{ client.contact_email }}</td>
+                                <td>{{ client.contact_phone|default:"N/A" }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ client.total_locations }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning">{{ client.total_equipment }}</span>
+                                </td>
+                                <td>
+                                    {% if client.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'client_detail' client.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                    <a href="/admin/clients/client/{{ client.pk }}/change/" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center my-4">
+                    <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">No clients found.</p>
+                    <a href="/admin/clients/client/add/" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Add Your First Client
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

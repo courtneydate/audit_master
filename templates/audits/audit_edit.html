@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% load audit_filters %}
+
+{% block title %}Edit Audit #{{ audit.id }} - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-pencil"></i> Edit Audit #{{ audit.id }}</h2>
+        <p class="text-muted">{{ audit.form_template.name }} - {{ audit.client.name }}</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'audit_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Cancel
+        </a>
+    </div>
+</div>
+
+<!-- Audit Context -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <div class="row">
+                <div class="col-md-4">
+                    <strong><i class="bi bi-building"></i> Client:</strong> {{ audit.client.name }}
+                </div>
+                <div class="col-md-4">
+                    <strong><i class="bi bi-geo-alt"></i> Location:</strong> {{ audit.location.name }}
+                    {% if audit.location.location_description %}
+                    <br><small class="text-muted">{{ audit.location.location_description }}</small>
+                    {% endif %}
+                </div>
+                <div class="col-md-4">
+                    <strong><i class="bi bi-tools"></i> Equipment:</strong> {{ audit.equipment_at_location.count }} items
+                    <br><small class="text-muted">Started: {{ audit.created_at|date:"M d, Y" }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-file-text"></i> {{ audit.form_template.name }}
+                </div>
+                <div class="card-body">
+                    {% if audit.form_template.form_fields %}
+                    {% for field in audit.form_template.form_fields %}
+                    <div class="mb-4">
+                        <label for="{{ field.name }}" class="form-label">
+                            {{ field.label|default:field.name }}
+                            {% if field.required %}
+                            <span class="text-danger">*</span>
+                            {% endif %}
+                        </label>
+
+                        {% if field.type == 'text' or field.type == 'email' or field.type == 'number' %}
+                        <input type="{{ field.type }}"
+                               class="form-control"
+                               id="{{ field.name }}"
+                               name="{{ field.name }}"
+                               value="{{ audit.responses|get_item:field.name|default:'' }}"
+                               {% if field.required %}required{% endif %}
+                               {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}>
+
+                        {% elif field.type == 'textarea' %}
+                        <textarea class="form-control"
+                                  id="{{ field.name }}"
+                                  name="{{ field.name }}"
+                                  rows="4"
+                                  {% if field.required %}required{% endif %}
+                                  {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}>{{ audit.responses|get_item:field.name|default:'' }}</textarea>
+
+                        {% elif field.type == 'select' %}
+                        <select class="form-select"
+                                id="{{ field.name }}"
+                                name="{{ field.name }}"
+                                {% if field.required %}required{% endif %}>
+                            <option value="">Select an option...</option>
+                            {% for option in field.options %}
+                            <option value="{{ option }}" {% if audit.responses|get_item:field.name == option %}selected{% endif %}>
+                                {{ option }}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        {% elif field.type == 'checkbox' %}
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="{{ field.name }}"
+                                   name="{{ field.name }}"
+                                   value="true"
+                                   {% if audit.responses|get_item:field.name == 'true' %}checked{% endif %}>
+                            <label class="form-check-label" for="{{ field.name }}">
+                                {{ field.label|default:field.name }}
+                            </label>
+                        </div>
+
+                        {% elif field.type == 'date' %}
+                        <input type="date"
+                               class="form-control"
+                               id="{{ field.name }}"
+                               name="{{ field.name }}"
+                               value="{{ audit.responses|get_item:field.name|default:'' }}"
+                               {% if field.required %}required{% endif %}>
+
+                        {% else %}
+                        <input type="text"
+                               class="form-control"
+                               id="{{ field.name }}"
+                               name="{{ field.name }}"
+                               value="{{ audit.responses|get_item:field.name|default:'' }}"
+                               {% if field.required %}required{% endif %}>
+                        {% endif %}
+
+                        {% if field.description %}
+                        <small class="text-muted">{{ field.description }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted">This form template has no fields defined.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Equipment Section -->
+            {% if audit.form_template.show_equipment_list and audit.equipment_at_location %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <i class="bi bi-tools"></i> Equipment at {{ audit.location.name }} ({{ audit.equipment_at_location.count }} items)
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">Please inspect each piece of equipment and provide details below:</p>
+
+                    {% for equipment in audit.equipment_at_location %}
+                    <div class="card mb-3 border-start border-3 border-info">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-wrench"></i> {{ equipment.name }}
+                                {% if equipment.serial_number %}
+                                <small class="text-muted">- SN: {{ equipment.serial_number }}</small>
+                                {% endif %}
+                            </h6>
+                            {% if equipment.location_description %}
+                            <p class="text-muted small mb-2">
+                                <i class="bi bi-geo-alt"></i> {{ equipment.location_description }}
+                            </p>
+                            {% endif %}
+
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label for="equipment_{{ equipment.id }}_condition" class="form-label">
+                                        Condition <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select"
+                                            id="equipment_{{ equipment.id }}_condition"
+                                            name="equipment_{{ equipment.id }}_condition"
+                                            required>
+                                        <option value="">Select...</option>
+                                        <option value="Satisfactory" {% if audit.responses.equipment_responses|get_item:equipment.id|get_item:'condition' == 'Satisfactory' %}selected{% endif %}>Satisfactory</option>
+                                        <option value="Faulty" {% if audit.responses.equipment_responses|get_item:equipment.id|get_item:'condition' == 'Faulty' %}selected{% endif %}>Faulty</option>
+                                        <option value="Not performed" {% if audit.responses.equipment_responses|get_item:equipment.id|get_item:'condition' == 'Not performed' %}selected{% endif %}>Not performed</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="equipment_{{ equipment.id }}_reading" class="form-label">
+                                        Reading
+                                    </label>
+                                    <input type="number"
+                                           class="form-control"
+                                           id="equipment_{{ equipment.id }}_reading"
+                                           name="equipment_{{ equipment.id }}_reading"
+                                           step="0.01"
+                                           value="{{ audit.responses.equipment_responses|get_item:equipment.id|get_item:'reading'|default:'' }}"
+                                           placeholder="0.00">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="equipment_{{ equipment.id }}_comments" class="form-label">
+                                        Comments
+                                    </label>
+                                    <textarea class="form-control"
+                                              id="equipment_{{ equipment.id }}_comments"
+                                              name="equipment_{{ equipment.id }}_comments"
+                                              rows="1"
+                                              placeholder="Any issues or observations">{{ audit.responses.equipment_responses|get_item:equipment.id|get_item:'comments'|default:'' }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Notes Section -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <i class="bi bi-card-text"></i> Additional Notes
+                </div>
+                <div class="card-body">
+                    <textarea class="form-control"
+                              name="notes"
+                              rows="4"
+                              placeholder="Add any additional notes or comments...">{{ audit.notes }}</textarea>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                        <a href="{% url 'audit_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x"></i> Cancel
+                        </a>
+                        <div>
+                            <button type="submit" name="action" value="save" class="btn btn-warning me-2">
+                                <i class="bi bi-floppy"></i> Save as Draft
+                            </button>
+                            <button type="submit" name="action" value="complete" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Complete Audit
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

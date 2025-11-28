@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Audits - Audit Master{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-list-check"></i> Audits</h2>
+        <p class="text-muted">
+            {% if user.is_admin %}
+            All audits across all clients
+            {% elif user.is_field_user %}
+            Your audits
+            {% elif user.is_client_user %}
+            Audits for {{ user.client.name }}
+            {% endif %}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        {% if user.is_field_user %}
+        <a href="{% url 'audit_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Create New Audit
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Audits List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list"></i> All Audits ({{ audits.count }})
+            </div>
+            <div class="card-body">
+                {% if audits %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Form Template</th>
+                                <th>Client</th>
+                                {% if user.is_admin or user.is_client_user %}
+                                <th>Location</th>
+                                {% endif %}
+                                {% if user.is_admin or user.is_client_user %}
+                                <th>Completed By</th>
+                                {% endif %}
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for audit in audits %}
+                            <tr>
+                                <td>#{{ audit.id }}</td>
+                                <td>{{ audit.form_template.name }}</td>
+                                <td>{{ audit.client.name }}</td>
+                                {% if user.is_admin or user.is_client_user %}
+                                <td>{{ audit.location.name }}</td>
+                                {% endif %}
+                                {% if user.is_admin or user.is_client_user %}
+                                <td>{{ audit.completed_by.first_name }} {{ audit.completed_by.last_name }}</td>
+                                {% endif %}
+                                <td>
+                                    {% if audit.status == 'DRAFT' %}
+                                    <span class="badge bg-warning">Draft</span>
+                                    {% elif audit.status == 'COMPLETED' %}
+                                    <span class="badge bg-success">Completed</span>
+                                    {% elif audit.status == 'REVIEWED' %}
+                                    <span class="badge bg-info">Reviewed</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ audit.created_at|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if user.is_field_user and audit.status == 'DRAFT' %}
+                                    <a href="{% url 'audit_edit' audit.pk %}" class="btn btn-sm btn-warning">
+                                        <i class="bi bi-pencil"></i> Continue
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'audit_detail' audit.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center my-4">
+                    <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">No audits found.</p>
+                    {% if user.is_field_user %}
+                    <a href="{% url 'audit_create' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Create Your First Audit
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
